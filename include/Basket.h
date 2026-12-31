@@ -125,10 +125,13 @@ typedef struct {
 // accumulated headers/payload into its Basket.
 typedef struct Stream {
     uint32_t            streamId;
+    HttpProtocol        protocol;      // protocol of the session this stream belongs to
+    int                 logEnabled;    // this request's log flag, captured at registration
     int                 isEnded;
     ResponseSink        *sink;        // response funnel: caller contract or library collector
     ResponseHeader      *headers;
     size_t              numHeaders;
+    char                *statusLine;  // raw HTTP/1.1 status line for debug logging
     unsigned char       *combinedPayload;
     size_t              combinedPayloadSize;
     unsigned char       *headerBlock;    // header block split across CONTINUATION frames

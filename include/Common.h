@@ -27,5 +27,6 @@ int hash(const char *key, int capacity);
 void sbReserve(StrBuf *sb, size_t extra);
 void sbAppend(StrBuf *sb, const char *s, size_t n);
 void sbAppendStr(StrBuf *sb, const char *s);
+void sbAppendDebugHeader(StrBuf *sb, const char *name, const char *value);
 
 #endif /* Common_h */

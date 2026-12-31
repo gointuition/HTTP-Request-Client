@@ -47,6 +47,13 @@ async function runTests() {
 
         const requestStr = await readLinesWithoutComments("../bin/request_GET.json");
         const result = httpClient.request(JSON.parse(requestStr));
+        // const parsed = JSON.parse(result);
+
+        // const requestStr = await readLinesWithoutComments("../bin/request_HTTP11.json");
+        // let result = await httpClient.requestAsync(JSON.parse(requestStr));
+        // await Promise.all([httpClient.requestAsync(JSON.parse(requestStr)), httpClient.requestAsync(JSON.parse(requestStr))])
+        // await Promise.all([httpClient.requestAsync(JSON.parse(requestStr)), httpClient.requestAsync(JSON.parse(requestStr))])
+
         const parsed = JSON.parse(result);
 
         console.log(parsed.response.payload)

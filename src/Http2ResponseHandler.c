@@ -7,7 +7,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-#include <ctype.h>
 #ifndef _WIN32
 #include <sys/select.h>
 #endif
@@ -845,34 +844,6 @@ static void decodeHeadersFrame(Stream *stream, unsigned char *payload, size_t le
 
         }
 
-        // Debug print header
-        if (resHeader.name && resHeader.value) {
-            size_t valueLen = strlen(resHeader.value);
-            int isPrintable = 1;
-            int nonPrintCount = 0;
-
-            for (size_t i = 0; i < valueLen; i++) {
-                unsigned char c = (unsigned char)resHeader.value[i];
-                if (!isprint(c) && !isspace(c)) {
-                    nonPrintCount++;
-                }
-            }
-
-            if (nonPrintCount > (int)(valueLen / 8)) {
-                isPrintable = 0;
-            }
-
-            if (isPrintable) {
-                LOG("DEBUG", "Response HEADERS frame: %s: %s", resHeader.name, resHeader.value);
-            } else {
-                LOG("DEBUG", "Response HEADERS frame: %s: (Hex, first 64 bytes) ", resHeader.name);
-                size_t printLen = valueLen < 64 ? valueLen : 64;
-                for (size_t i = 0; i < printLen; i++) {
-                    LOG("DEBUG", "%02x", (unsigned char)resHeader.value[i]);
-                }
-            }
-        }
-
         // Add to dynamic table if needed
         if (shouldAddToDynamicTable && resHeader.name && resHeader.value) {
             addToDynamicTable(stream, ctx, resHeader.name, resHeader.value);
@@ -1281,5 +1252,9 @@ void freeStreamBuffers(Stream *stream) {
         stream -> headerBlock = NULL;
         stream -> headerBlockSize = 0;
         stream -> awaitingContinuation = 0;
+    }
+    if (stream -> statusLine) {
+        free(stream -> statusLine);
+        stream -> statusLine = NULL;
     }
 }

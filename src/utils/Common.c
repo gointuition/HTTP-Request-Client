@@ -9,6 +9,7 @@
 
 #include "Common.h"
 
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -44,4 +45,33 @@ void sbAppend(StrBuf *sb, const char *s, size_t n) {
 
 void sbAppendStr(StrBuf *sb, const char *s) {
     sbAppend(sb, s, strlen(s));
+}
+
+void sbAppendDebugHeader(StrBuf *sb, const char *name, const char *value) {
+    if (name == NULL || value == NULL) { return; }
+
+    const size_t valueLen = strlen(value);
+    int nonPrintCount = 0;
+    for (size_t i = 0; i < valueLen; i++) {
+        const unsigned char c = (unsigned char) value[i];
+        if (!isprint(c) && !isspace(c)) { nonPrintCount++; }
+    }
+
+    sbAppendStr(sb, name);
+    sbAppendStr(sb, ": ");
+    if (nonPrintCount <= (int) (valueLen / 8)) {
+        sbAppendStr(sb, value);
+        sbAppendStr(sb, "\n");
+        return;
+    }
+
+    // Binary header value: keep the log readable, like the old per-header log.
+    sbAppendStr(sb, "(Hex, first 64 bytes) ");
+    const size_t printLen = valueLen < 64 ? valueLen : 64;
+    for (size_t i = 0; i < printLen; i++) {
+        char hex[3];
+        snprintf(hex, sizeof(hex), "%02x", (unsigned char) value[i]);
+        sbAppend(sb, hex, 2);
+    }
+    sbAppendStr(sb, "\n");
 }

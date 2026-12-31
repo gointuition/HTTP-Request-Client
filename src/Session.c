@@ -371,6 +371,7 @@ static void getSessionInfo(Basket * basket) {
                 strncpy(basket -> proxy.response, pool.sessions[i] -> proxy.response, sizeof(basket -> proxy.response) - 1);
                 basket -> proxy.response[sizeof(basket -> proxy.response) - 1] = '\0';
                 LOG("DEBUG", "reuse the session %s//:%s:%s#%s//:%s:%s@%s", pool.sessions[i] -> scheme, pool.sessions[i] -> host, pool.sessions[i] -> port, pool.sessions[i] -> proxy.scheme, pool.sessions[i] -> proxy.host, pool.sessions[i] -> proxy.port, pool.sessions[i] -> proxy.authorization);
+                LOG("DEBUG", "session count after reuse: %lu", pool.sessionCount - 1);
                 break;
             }
         }
@@ -794,6 +795,8 @@ Stream* registerStream(Basket *basket) {
         basket -> error = ERR_SYSTEM_MEMORY_ALLOCATION_FAILED;
         return NULL;
     }
+    stream -> protocol = session -> protocol;
+    stream -> logEnabled = getLogEnabled() ? 1 : 0;
     stream -> headers = malloc(sizeof(ResponseHeader) * RESPONSE_HEADERS_MAX_SIZE);
     if (stream -> headers == NULL) {
         free(stream);

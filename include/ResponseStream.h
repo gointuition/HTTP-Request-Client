@@ -18,6 +18,9 @@ extern "C" {
 #include "Basket.h"
 #include "CompressHandler.h"
 
+// Number of decoded response-body bytes kept for the debug log.
+#define RESPONSE_BODY_LOG_PREVIEW_CHARS 100
+
 // ─── caller-owned contract ───
 // The contract is all or nothing: all three callbacks must be given, since a
 // missing onData would leave the body with neither a consumer nor a place in the
@@ -54,6 +57,8 @@ struct ResponseSink {
     int             aborted;            // the consumer asked to stop
     int             cancelled;          // the stream must be torn down (RST/close)
     int             cancellationTaken;  // cancellation already handed to the writer
+    char            bodyPreview[RESPONSE_BODY_LOG_PREVIEW_CHARS + 1]; // decoded body log prefix
+    size_t          bodyPreviewLength;
 };
 
 // A NULL `stream` builds the library's own collector: the body still travels

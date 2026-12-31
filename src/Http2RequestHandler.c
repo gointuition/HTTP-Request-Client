@@ -211,6 +211,11 @@ static char* buildHttp2RequestDebug(Basket *basket) {
     StrBuf sb = { NULL, 0, 0, 0 };
     appendHttp2DebugRequestLine(&sb, basket);
     appendHttp2DebugHeaders(&sb, basket);
+    if (basket -> request.payload != NULL && basket -> request.payload[0] != '\0') {
+        sbAppendStr(&sb, "\n");
+        sbAppendStr(&sb, basket -> request.payload);
+        sbAppendStr(&sb, "\n\n");
+    }
     if (sb.failed) {
         free(sb.data);
         return NULL;
@@ -231,7 +236,7 @@ static void appendHttp2DebugRequestLine(StrBuf *sb, Basket *basket) {
     }
 
     char requestLine[4608];
-    const int lineLen = snprintf(requestLine, sizeof(requestLine), "%s %s HTTP/2\n", method, path);
+    const int lineLen = snprintf(requestLine, sizeof(requestLine), "\n\n%s %s HTTP/2\n", method, path);
     sbAppend(sb, requestLine, (size_t) lineLen);
 }
 

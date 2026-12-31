@@ -107,7 +107,6 @@ static int readResponseHead(Stream *stream, Http11Reader *reader) {
     int parseOk = statusLineRc == 1;
     if (parseOk) {
         status = parseStatusLine(stream, statusLine);
-        free(statusLine);
         parseOk = status >= 0;
     }
 
@@ -118,7 +117,13 @@ static int readResponseHead(Stream *stream, Http11Reader *reader) {
 
     if (!parseOk) {
         stream -> error = classifyHeadError(stream, reader, statusLineRc);
+        free(statusLine);
         return -1;
+    }
+    if (stream -> logEnabled) {
+        stream -> statusLine = statusLine;
+    } else {
+        free(statusLine);
     }
     return status;
 }

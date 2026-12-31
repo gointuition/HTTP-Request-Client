@@ -6,10 +6,12 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <time.h>
 
 #include "Error.h"
 #include "Log.h"
+#include "Common.h"
 
 // One delivery pass of the body funnel: accumulates what the consumer took.
 typedef struct {
@@ -24,6 +26,8 @@ static int bufferStreamPayload(Stream *stream, const unsigned char *data, size_t
 static int deliverStreamPayload(Stream *stream, ResponseSink *sink, const unsigned char *data, size_t n);
 static int consumeResponseBody(void *ctx, const unsigned char *data, size_t len);
 static void abortResponseSink(Stream *stream, ResponseSink *sink, size_t delivered);
+static void captureBodyPreview(ResponseSink *sink, const unsigned char *data, size_t len);
+static void logResponseDebug(Stream *stream);
 
 ResponseSink* buildResponseSink(Basket *basket, const ResponseStream *stream) {
     ResponseSink *sink = calloc(1, sizeof(ResponseSink));
@@ -63,6 +67,8 @@ void prepareStreamRetry(Basket *basket) {
     sink -> cancelled = 0;
     sink -> cancellationTaken = 0;
     sink -> error = ERR_NONE;
+    sink -> bodyPreviewLength = 0;
+    sink -> bodyPreview[0] = '\0';
 }
 
 // Runs once per attempt as soon as the response headers are complete.
@@ -151,6 +157,10 @@ static int consumeResponseBody(void *ctx, const unsigned char *data, size_t len)
     Stream *stream = delivery -> stream;
     ResponseSink *sink = stream -> sink;
 
+    if (stream -> logEnabled) {
+        captureBodyPreview(sink, data, len);
+    }
+
     // Library-side collector: the decoded chunk accumulates into the stream
     // payload, which is what a buffered response used to hold.
     if (sink -> collecting) {
@@ -176,6 +186,15 @@ static int consumeResponseBody(void *ctx, const unsigned char *data, size_t len)
     return 1;
 }
 
+static void captureBodyPreview(ResponseSink *sink, const unsigned char *data, size_t len) {
+    if (sink -> bodyPreviewLength >= RESPONSE_BODY_LOG_PREVIEW_CHARS) { return; }
+    const size_t room = RESPONSE_BODY_LOG_PREVIEW_CHARS - sink -> bodyPreviewLength;
+    const size_t take = len < room ? len : room;
+    memcpy(sink -> bodyPreview + sink -> bodyPreviewLength, data, take);
+    sink -> bodyPreviewLength += take;
+    sink -> bodyPreview[sink -> bodyPreviewLength] = '\0';
+}
+
 static void abortResponseSink(Stream *stream, ResponseSink *sink, size_t delivered) {
     sink -> aborted = 1;
     sink -> cancelled = 1;
@@ -195,9 +214,68 @@ void completeResponseSink(Stream *stream) {
     sink -> decompressor = NULL;
 
     const Error error = sink -> error.code != NULL ? sink -> error : stream -> error;
+    logResponseDebug(stream);
     if (sink -> contract.onComplete != NULL) {
         sink -> contract.onComplete(sink -> contract.userData, error);
     }
+}
+
+// ─── response debug logging ───
+
+// Same format as the request log: response line, every header in wire order,
+// then a blank line and the first RESPONSE_BODY_LOG_PREVIEW_CHARS bytes of the
+// decoded body. Runs once per attempt when the body has completed.
+static void logResponseDebug(Stream *stream) {
+    if (!stream -> logEnabled) { return; }
+    ResponseSink *sink = stream -> sink;
+    if (sink == NULL || stream -> numHeaders == 0) { return; }
+
+    const int http11 = stream -> protocol == HTTP_PROTOCOL_1_1;
+    const char *status = "";
+    for (size_t i = 0; i < stream -> numHeaders; i++) {
+        const ResponseHeader *h = &stream -> headers[i];
+        if (h -> name != NULL && h -> value != NULL && strcasecmp(h -> name, ":status") == 0) {
+            status = h -> value;
+            break;
+        }
+    }
+
+    StrBuf sb = { NULL, 0, 0, 0 };
+    if (http11 && stream -> statusLine != NULL) {
+        sbAppendStr(&sb, stream -> statusLine);
+        sbAppendStr(&sb, "\n");
+    } else {
+        char statusLine[64];
+        const int lineLen = snprintf(statusLine, sizeof(statusLine), "%s %s\n",
+                                     http11 ? "HTTP/1.1" : "HTTP/2", status);
+        if (lineLen > 0) {
+            sbAppend(&sb, statusLine, (size_t) lineLen < sizeof(statusLine) ? (size_t) lineLen : sizeof(statusLine) - 1);
+        }
+    }
+
+    for (size_t i = 0; i < stream -> numHeaders; i++) {
+        const ResponseHeader *h = &stream -> headers[i];
+        if (http11 && h -> name != NULL && strcasecmp(h -> name, ":status") == 0) { continue; }
+        sbAppendDebugHeader(&sb, h -> name, h -> value);
+    }
+
+    if (sink -> bodyPreviewLength > 0) {
+        sbAppendStr(&sb, "\n");
+        sbAppend(&sb, sink -> bodyPreview, sink -> bodyPreviewLength);
+    }
+    if (sb.failed) {
+        free(sb.data);
+        return;
+    }
+    sb.data[sb.len] = '\0';
+    // Response logs run on the shared HTTP/2 reader thread, whose thread-local
+    // flag follows the session, not this request. Gate on the stream's own
+    // flag above and enable the LOG macro only for this output.
+    const bool previous = getLogEnabled();
+    setLogEnabled(true);
+    LOG("DEBUG", "%s response:\n\n\n%s\n\n", http11 ? "http/1.1" : "http/2", sb.data);
+    setLogEnabled(previous);
+    free(sb.data);
 }
 
 int isResponseStreaming(const Stream *stream) {
