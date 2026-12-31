@@ -118,8 +118,8 @@ fi
 # On Windows (MSYS2), verify gcc is available for JNI bridge compilation
 if [[ "$OS_NAME" == MINGW* || "$OS_NAME" == MSYS* ]]; then
     if ! command -v gcc >/dev/null 2>&1; then
-        echo "Error: gcc not found. Run this script from the MSYS2 MINGW64 shell,"
-        echo "or add C:\\msys64\\mingw64\\bin to your PATH."
+        echo "Error: gcc not found. Run this script from the MSYS2 UCRT64 shell,"
+        echo "or add C:\\msys64\\ucrt64\\bin to your PATH."
         exit 1
     fi
 fi

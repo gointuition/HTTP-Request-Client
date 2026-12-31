@@ -76,7 +76,7 @@ A high-performance HTTP/2 client library written in C, with TLS 1.3 session resu
 - CMake >= 3.29
 - C17 compiler (Clang / GCC)
 - Git (third-party dependencies are cloned automatically at configure time)
-- **Windows:** [MSYS2](https://www.msys2.org/) with the MinGW-w64 toolchain (see below). This codebase relies on POSIX APIs (`pthread`, `<stdatomic.h>`, BSD sockets), which MinGW-w64 provides; native MSVC is not supported.
+- **Windows:** [MSYS2](https://www.msys2.org/) with the UCRT64 MinGW-w64 toolchain (see below). This codebase relies on POSIX APIs (`pthread`, `<stdatomic.h>`, BSD sockets), which MinGW-w64 provides; native MSVC is not supported.
 
 zlib is used for gzip/deflate. On macOS/Linux the system zlib is used automatically; if it is missing it is downloaded and built from source.
 
@@ -98,14 +98,14 @@ cmake --build build -j$(nproc)
 
 ### Windows (MSYS2 / MinGW-w64)
 
-Native MSVC is not supported. Build inside the **MSYS2 MinGW64** shell, whose GCC ships the POSIX headers (`pthread.h`, `stdatomic.h`, sockets) this project needs.
+Native MSVC is not supported. Build inside the **MSYS2 UCRT64** shell, whose GCC ships the POSIX headers (`pthread.h`, `stdatomic.h`, sockets) this project needs.
 
-1. Install [MSYS2](https://www.msys2.org/), then open the **"MSYS2 MinGW64"** shell and install the toolchain (NASM is required by BoringSSL):
+1. Install [MSYS2](https://www.msys2.org/), then open the **"MSYS2 UCRT64"** shell and install the toolchain (NASM is required by BoringSSL):
    ```bash
    pacman -S --needed \
-     mingw-w64-x86_64-toolchain \
-     mingw-w64-x86_64-cmake \
-     mingw-w64-x86_64-nasm \
+     mingw-w64-ucrt-x86_64-toolchain \
+     mingw-w64-ucrt-x86_64-cmake \
+     mingw-w64-ucrt-x86_64-nasm \
      git
    ```
 2. Configure and build:
@@ -115,7 +115,7 @@ Native MSVC is not supported. Build inside the **MSYS2 MinGW64** shell, whose GC
    ```
    (Use `-G "MinGW Makefiles"` if Ninja is not installed.)
 
-> If configuration fails with `No CMAKE_ASM_NASM_COMPILER could be found`, install NASM (`pacman -S mingw-w64-x86_64-nasm`) or pass `-DOPENSSL_NO_ASM=1`. See [Troubleshooting](#troubleshooting).
+> If configuration fails with `No CMAKE_ASM_NASM_COMPILER could be found`, install NASM (`pacman -S mingw-w64-ucrt-x86_64-nasm`) or pass `-DOPENSSL_NO_ASM=1`. See [Troubleshooting](#troubleshooting).
 
 #### Networking compatibility layer
 
@@ -430,9 +430,9 @@ BoringSSL compiles its optimized crypto routines from `.asm` sources, which requ
 
 **Option A — Install NASM (recommended, keeps assembly optimizations)**
 
-1. In the **MSYS2 MinGW64** shell, install NASM:
+1. In the **MSYS2 UCRT64** shell, install NASM:
    ```bash
-   pacman -S --needed mingw-w64-x86_64-nasm
+   pacman -S --needed mingw-w64-ucrt-x86_64-nasm
    ```
 2. Verify it is on your `PATH`:
    ```bash

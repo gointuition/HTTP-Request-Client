@@ -54,8 +54,10 @@ def _add_mingw_dll_path():
     if platform.system() != "Windows":
         return
 
-    # Common MSYS2 MinGW64 install locations
+    # Common MSYS2 MinGW install locations (UCRT64 first, then legacy MINGW64)
     candidates = [
+        r"C:\msys64\ucrt64\bin",
+        os.path.join(os.environ.get("MSYS2_ROOT", r"C:\msys64"), "ucrt64", "bin"),
         r"C:\msys64\mingw64\bin",
         r"C:\mingw64\bin",
         os.path.join(os.environ.get("MSYS2_ROOT", r"C:\msys64"), "mingw64", "bin"),

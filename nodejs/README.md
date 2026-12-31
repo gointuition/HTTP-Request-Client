@@ -33,17 +33,17 @@ On Windows the project uses a **split toolchain**:
 
 | Component | Compiler | Output |
 |-----------|----------|--------|
-| C library | MinGW-w64 (MSYS2 MINGW64) | `libhttpclient.dll` |
+| C library | MinGW-w64 (MSYS2 UCRT64) | `libhttpclient.dll` |
 | Node.js addon | MSVC (node-gyp default) | `httpaddon.node` |
 
 **Requirements:**
 
-- [MSYS2](https://www.msys2.org/) with MINGW64 toolchain (`pacman -S mingw-w64-x86_64-toolchain mingw-w64-ucrt-x86_64-tools`). `gendef` is no longer built for MINGW64 (MSYS2 dropped it in October 2026), so it comes from the UCRT64 tools package; add `C:\msys64\ucrt64\bin` to `PATH` so the addon build can find it.
+- [MSYS2](https://www.msys2.org/) with the UCRT64 toolchain (`pacman -S mingw-w64-ucrt-x86_64-toolchain mingw-w64-ucrt-x86_64-tools`). Add `C:\msys64\ucrt64\bin` to `PATH` so the addon build can find `gcc` and `gendef`.
 - Visual Studio 2022 with "Desktop development with C++" workload
 - NASM, Go (for BoringSSL)
 - Node.js >= 14, CMake >= 3.29
 
-**Step 1 — Build the C library** (MSYS2 MINGW64 shell):
+**Step 1 — Build the C library** (MSYS2 UCRT64 shell):
 
 ```bash
 cd <project_root>

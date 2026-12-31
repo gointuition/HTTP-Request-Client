@@ -173,7 +173,7 @@ if (process.platform === 'win32') {
     if (!fs.existsSync(src)) {
       console.error('build-addon: cannot find MinGW runtime ' + rt + '. Rebuild the ' +
         'C library (cmake --build) so it is staged into ' + libDir + ', or run this ' +
-        'from an MSYS2 MinGW64 shell so cc/gcc is on PATH.')
+        'from an MSYS2 UCRT64 shell so cc/gcc is on PATH.')
       process.exit(1)
     }
     // Always overwrite so a stale runtime from a previous toolchain never lingers.

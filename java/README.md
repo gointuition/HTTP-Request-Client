@@ -13,7 +13,7 @@ cmake -B build && cmake --build build -j$(nproc)
 
 Output: `lib/shared/libhttpclient.dylib` (macOS) or `lib/shared/libhttpclient.so` (Linux)
 
-**Windows (MSYS2 MINGW64 shell):**
+**Windows (MSYS2 UCRT64 shell):**
 
 ```bash
 cd <project_root>
@@ -62,8 +62,8 @@ mvn -version
 
 | Tool | Purpose |
 |------|---------|
-| [MSYS2](https://www.msys2.org/) MINGW64 | Builds the C library (`libhttpclient.dll`) and the JNI bridge |
-| MinGW-w64 toolchain | `pacman -S mingw-w64-x86_64-toolchain` |
+| [MSYS2](https://www.msys2.org/) UCRT64 | Builds the C library (`libhttpclient.dll`) and the JNI bridge |
+| MinGW-w64 toolchain | `pacman -S mingw-w64-ucrt-x86_64-toolchain` |
 | NASM, Go | BoringSSL build dependencies |
 | CMake >= 3.29 | Drives the C library build |
 
@@ -72,7 +72,7 @@ mvn -version
 > | Compiler | Command | Requirements |
 > |----------|---------|-------------|
 > | MSVC `cl.exe` (default) | `mvn clean package` | Run from "x64 Native Tools Command Prompt for VS 2022"; requires `httpclient.lib` in `lib/shared/` |
-> | MinGW `gcc` | `mvn clean package -Djni.compiler=gcc` | `gcc` on PATH (add `C:\msys64\mingw64\bin`) |
+> | MinGW `gcc` | `mvn clean package -Djni.compiler=gcc` | `gcc` on PATH (add `C:\msys64\ucrt64\bin`) |
 >
 > Using MinGW gcc links directly against `libhttpclient.dll.a`, no import library needed.
 
@@ -89,12 +89,12 @@ bash build.sh
 
 ```powershell
 cd <project_root>\java
-$env:PATH = "C:\msys64\mingw64\bin;" + $env:PATH
+$env:PATH = "C:\msys64\ucrt64\bin;" + $env:PATH
 mvn clean package "-Djni.compiler=gcc"
 java --enable-native-access=ALL-UNNAMED -cp build/http-client-1.0.0.jar Test
 ```
 
-**Windows (MSYS2 MINGW64 shell):**
+**Windows (MSYS2 UCRT64 shell):**
 
 ```bash
 cd <project_root>/java
@@ -103,7 +103,7 @@ mvn clean package -Djni.compiler=gcc
 java --enable-native-access=ALL-UNNAMED -cp build/http-client-1.0.0.jar Test
 ```
 
-> In MINGW64 shell, `export MSYS2_ARG_CONV_EXCL="*"` is required to prevent
+> In the MSYS2 shell, `export MSYS2_ARG_CONV_EXCL="*"` is required to prevent
 > MSYS2 from mangling Maven `-D` arguments.
 
 `build.sh` only performs environment checks (C library, Java, Maven), invokes
@@ -234,7 +234,7 @@ At runtime `HttpClient.java` automatically extracts the native libraries from
 
 > **Windows note:** `libhttpjni.dll` depends on `libhttpclient.dll` and MinGW
 > runtime DLLs (`libwinpthread-1.dll`, `libgcc_s_seh-1.dll`, `libstdc++-6.dll`).
-> Ensure `C:\msys64\mingw64\bin` is on your system PATH, or copy those DLLs
+> Ensure `C:\msys64\ucrt64\bin` is on your system PATH, or copy those DLLs
 > next to the extracted files.
 
 ## Using the Release Artifacts
@@ -276,7 +276,7 @@ String result = HttpClient.request(requestJsonString);
 HttpClient.cleanup();
 ```
 
-> **Windows note:** the JNI bridge depends on MinGW runtime DLLs (`libwinpthread-1.dll`, `libgcc_s_seh-1.dll`, `libstdc++-6.dll`). Ensure `C:\msys64\mingw64\bin` is on `PATH`, or copy those DLLs next to the JAR.
+> **Windows note:** the JNI bridge depends on MinGW runtime DLLs (`libwinpthread-1.dll`, `libgcc_s_seh-1.dll`, `libstdc++-6.dll`). Ensure `C:\msys64\ucrt64\bin` is on `PATH`, or copy those DLLs next to the JAR.
 
 ## Build artifacts
 

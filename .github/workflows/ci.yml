@@ -539,7 +539,7 @@ jobs:
           if-no-files-found: error
 
   # ================================================================
-  # Windows — uses MSYS2 / MinGW-w64 (native MSVC is not supported).
+  # Windows — uses MSYS2 / MinGW-w64 (UCRT64 environment; native MSVC is not supported).
   # See README.md "Windows (MSYS2 / MinGW-w64)" for the toolchain setup.
   # ================================================================
   build-windows:
@@ -549,7 +549,7 @@ jobs:
 
     defaults:
       run:
-        # All shell steps run inside the MSYS2 MINGW64 environment.
+        # All shell steps run inside the MSYS2 UCRT64 environment.
         shell: msys2 {0}
 
     steps:
@@ -560,15 +560,15 @@ jobs:
         id: msys2_setup
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-x86_64-toolchain
-            mingw-w64-x86_64-cmake
-            mingw-w64-x86_64-nasm
-            mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-ccache
-            mingw-w64-x86_64-python-pip
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-nasm
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-ccache
+            mingw-w64-ucrt-x86_64-python-pip
             mingw-w64-ucrt-x86_64-tools
             unzip
             git
@@ -591,10 +591,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .ccache
-          key: ccache-Windows-${{ hashFiles('CMakeLists.txt') }}-${{ github.sha }}
+          key: ccache-Windows-UCRT64-${{ hashFiles('CMakeLists.txt') }}-${{ github.sha }}
           restore-keys: |
-            ccache-Windows-${{ hashFiles('CMakeLists.txt') }}-
-            ccache-Windows-
+            ccache-Windows-UCRT64-${{ hashFiles('CMakeLists.txt') }}-
+            ccache-Windows-UCRT64-
 
       # CRITICAL: without caching build/, the restored third_party sources have no
       # matching object/library files, so Ninja recompiles BoringSSL (and every
@@ -603,15 +603,15 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build
-          key: build-Windows-${{ hashFiles('CMakeLists.txt') }}-${{ github.sha }}
+          key: build-Windows-UCRT64-${{ hashFiles('CMakeLists.txt') }}-${{ github.sha }}
           restore-keys: |
-            build-Windows-${{ hashFiles('CMakeLists.txt') }}-
-            build-Windows-
+            build-Windows-UCRT64-${{ hashFiles('CMakeLists.txt') }}-
+            build-Windows-UCRT64-
 
       - name: Configure
         run: |
           export CCACHE_DIR="${{ github.workspace }}/.ccache"
-          export PATH="/mingw64/bin:$PATH"
+          export PATH="/ucrt64/bin:$PATH"
           ccache -M 1G
           ccache -z
           ccache -p | head -1
@@ -620,7 +620,7 @@ jobs:
       - name: Build
         run: |
           export CCACHE_DIR="${{ github.workspace }}/.ccache"
-          export PATH="/mingw64/bin:$PATH"
+          export PATH="/ucrt64/bin:$PATH"
           cmake --build build --parallel $(nproc)
           echo "---- ccache stats ----"
           ccache -s
@@ -657,7 +657,7 @@ jobs:
 
       # Python: cffi already handles Windows (http_client.py detects the
       # platform and uses libhttpclient.dll).  build.sh installs cffi via
-      # MSYS2 pip (mingw-w64-x86_64-python-pip package).
+      # MSYS2 pip (mingw-w64-ucrt-x86_64-python-pip package).
       - name: Python — run test.py (Windows)
         id: py_test_win
         shell: msys2 {0}
@@ -679,13 +679,13 @@ jobs:
           if-no-files-found: ignore
 
       # Java: the Windows Java binding is built from PowerShell (not MSYS2 bash).
-      # Maven's bash launcher `bin/mvn` has a bug under MSYS2/MINGW64: its
+      # Maven's bash launcher `bin/mvn` has a bug under MSYS2/UCRT64: its
       # MinGW branch leaves CLASSWORLDS_JAR as a POSIX path, so the Windows
       # java.exe dies with "Could not find or load main class
       # org.codehaus.plexus.classworlds.launcher.Launcher". Running the build
       # through the Windows-native `mvnw.cmd` (which shells out to `mvn.cmd`)
       # avoids that entirely. gcc (for the JNI bridge) comes from MSYS2's
-      # mingw64\bin, prepended to PATH like the Node.js step does.
+      # ucrt64\bin, prepended to PATH like the Node.js step does.
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -698,7 +698,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           # setup-java sets JAVA_HOME; the JNI bridge needs gcc from MSYS2.
-          $env:PATH = "${{ steps.msys2_setup.outputs.msys2-location }}\mingw64\bin;" + $env:PATH
+          $env:PATH = "${{ steps.msys2_setup.outputs.msys2-location }}\ucrt64\bin;" + $env:PATH
           where.exe gcc
           java -version
           Set-Location "${{ github.workspace }}\java"
@@ -741,7 +741,7 @@ jobs:
       #
       # We run from PowerShell (not MSYS2) so node-gyp's MSVC auto-detection
       # works out of the box (windows-latest ships VS 2022).  The MSYS2
-      # mingw64\bin is prepended to PATH only to expose gendef.
+      # ucrt64\bin is prepended to PATH to expose gcc/gendef.
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -766,11 +766,9 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          # gendef stopped shipping for MINGW64 (MSYS2 dropped that build on
-          # 2026-10-23), so it comes from the UCRT64 tools package and lives in
-          # ucrt64\bin. Keep mingw64\bin first so cc/gcc still resolve to the
-          # toolchain that built libhttpclient.dll; keep the rest of PATH intact.
-          $env:PATH = "${{ steps.msys2_setup.outputs.msys2-location }}\mingw64\bin;${{ steps.msys2_setup.outputs.msys2-location }}\ucrt64\bin;" + $env:PATH
+          # The C library is built with UCRT64, which also provides gcc and
+          # gendef (from mingw-w64-ucrt-x86_64-tools) in ucrt64\bin.
+          $env:PATH = "${{ steps.msys2_setup.outputs.msys2-location }}\ucrt64\bin;" + $env:PATH
           Set-Location "${{ github.workspace }}\nodejs"
           # Verify gendef is reachable (the import-lib step needs it).
           where.exe gendef
